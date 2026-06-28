@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Between Systems and Stories — Chisom Aniekwensi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&family=DM+Sans:wght@300;400;500&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+
+/* ============================================================
+   VIEWPORT BASE — mandatory fixed-stage CSS
+   ============================================================ */
+html, body {
+  width: 100%; height: 100%; margin: 0; overflow: hidden;
+  background: var(--stage-bg, #000);
+}
+.deck-viewport {
+  position: fixed; inset: 0; overflow: hidden;
+  background: var(--stage-bg, #000);
+}
+.deck-stage {
+  position: absolute; left: 0; top: 0;
+  width: 1920px; height: 1080px;
+  overflow: hidden; transform-origin: 0 0;
+  background: var(--slide-bg, #fff);
+}
+.slide {
+  position: absolute; inset: 0;
+  width: 1920px; height: 1080px;
+  overflow: hidden; display: block;
+  visibility: hidden; opacity: 0; pointer-events: none;
+  background: var(--slide-bg, #fff);
+}
+.slide.active, .slide.visible {
+  visibility: visible; opacity: 1; pointer-events: auto; z-index: 1;
+}
+img, video, canvas, svg { max-width: 100%; max-height: 100%; }
+.deck-controls {
+  position: fixed; left: 50%; bottom: 22px;
+  transform: translateX(-50%); z-index: 1000;
+}
+@media print {
+  html, body { width: 1920px; height: auto; overflow: visible; background: #fff; }
+  .deck-viewport { position: static; overflow: visible; background: #fff; }
+  .deck-stage { position: static; width: auto; height: auto; transform: none !important; background: none; }
+  .slide { position: relative; display: block !important; visibility: visible !important; opacity: 1 !important; pointer-events: auto !important; width: 1920px; height: 1080px; break-after: page; page-break-after: always; }
+  .slide:last-child { break-after: auto; page-break-after: auto; }
+  .deck-controls { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.2s !important; }
+}
+
+/* ============================================================
+   VELLUM DESIGN TOKENS
+   ============================================================ */
+:root {
+  --navy:      #2A3870;
+  --navy-deep: #1F2858;
+  --navy-mid:  #34407A;
+  --yellow:    #E8D85C;
+  --yellow-2:  rgba(232, 216, 92, 0.62);
+  --yellow-3:  rgba(232, 216, 92, 0.32);
+  --emphasis:  #F5E168;
+  --teal:      #3A7878;
+  --border:    rgba(232, 216, 92, 0.20);
+
+  --stage-bg: var(--navy);
+  --slide-bg: var(--navy);
+
+  /* Fixed pixel sizes at 1920×1080 */
+  --sz-display: 211px;
+  --sz-h1:      134px;
+  --sz-h2:       77px;
+  --sz-h3:       46px;
+  --sz-qt:       61px;
+  --sz-lead:     29px;
+  --sz-body:     20px;
+  --sz-caption:  16px;
+  --sz-label:    14px;
+  --sz-pin:      22px;
+
+  --pad-x:  115px;
+  --pad-y:   65px;
+  --gap-lg:  54px;
+  --gap-md:  32px;
+  --gap-sm:  16px;
+}
+
+/* ============================================================
+   GLOBAL VELLUM STYLES
+   ============================================================ */
+.slide {
+  background: var(--navy);
+  color: var(--yellow);
+  font-family: 'DM Sans', system-ui, sans-serif;
+}
+
+/* Center layout — most slides */
+.slide-center {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  text-align: center;
+  padding: var(--pad-y) var(--pad-x);
+  box-sizing: border-box;
+}
+
+/* Top-aligned layout — content-heavy slides */
+.slide-top {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; text-align: center;
+  padding: 108px var(--pad-x) var(--pad-y);
+  box-sizing: border-box;
+}
+
+/* Kicker */
+.kicker {
+  font-family: 'Courier Prime', monospace;
+  font-size: var(--sz-label);
+  font-weight: 400;
+  color: var(--teal);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: var(--gap-sm);
+}
+
+/* Accent rule — 28px teal hairline */
+.rule {
+  width: 28px; height: 1px;
+  background: var(--teal);
+  margin: 0 auto var(--gap-md);
+}
+
+/* Display title */
+.t-display {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: var(--sz-display);
+  font-weight: 400; font-style: italic;
+  line-height: 0.92; letter-spacing: -0.01em;
+  color: var(--yellow);
+}
+.t-display em { font-style: normal; font-weight: 600; color: var(--emphasis); }
+
+/* H1 */
+.t-h1 {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: var(--sz-h1);
+  font-weight: 400; font-style: italic;
+  line-height: 0.95; letter-spacing: -0.01em;
+  color: var(--yellow);
+}
+.t-h1 em { font-style: normal; font-weight: 600; color: var(--emphasis); }
+
+/* H2 */
+.t-h2 {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: var(--sz-h2);
+  font-weight: 400; font-style: italic;
+  line-height: 1.05;
+  color: var(--yellow);
+}
+.t-h2 em { font-style: normal; font-weight: 600; color: var(--emphasis); }
+
+/* H3 */
+.t-h3 {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: var(--sz-h3);
+  font-weight: 500; font-style: italic;
+  line-height: 1.15;
+  color: var(--yellow);
+}
+
+/* Quote text */
+.t-qt {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: var(--sz-qt);
+  font-weight: 400; font-style: italic;
+  line-height: 1.28;
+  color: var(--yellow);
+}
+
+/* Quote mark glyph — teal, h1 size */
+.quote-mark {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: var(--sz-h1);
+  font-weight: 400; font-style: italic;
+  line-height: 0.6;
+  color: var(--teal);
+  display: block;
+  margin-bottom: var(--gap-md);
+}
+
+/* Lead paragraph */
+.t-lead {
+  font-family: 'DM Sans', system-ui, sans-serif;
+  font-size: var(--sz-lead);
+  font-weight: 400; line-height: 1.6;
+  color: var(--yellow-2);
+}
+
+/* Body paragraph */
+.t-body {
+  font-family: 'DM Sans', system-ui, sans-serif;
+  font-size: var(--sz-body);
+  font-weight: 400; line-height: 1.65;
+  color: var(--yellow-2);
+}
+
+/* Hairline separator */
+.hairline {
+  width: 100%; height: 1px;
+  background: var(--border);
+}
+
+/* Pin annotation — every slide, bottom-left, absolute */
+.pin {
+  position: absolute;
+  bottom: 58px;
+  left: var(--pad-x);
+  font-family: 'Courier Prime', monospace;
+  font-size: var(--sz-pin);
+  font-weight: 500; line-height: 1.5;
+  color: var(--teal);
+  letter-spacing: 0.01em;
+  max-width: 400px;
+  text-align: left;
+}
+.pin-n {
+  display: block;
+  font-size: var(--sz-label);
+  letter-spacing: 0.06em;
+  margin-bottom: 4px;
+}
+
+/* ============================================================
+   NUMBERED LIST
+   ============================================================ */
+.num-list {
+  list-style: none;
+  padding: 0; margin: 0;
+  counter-reset: vc;
+  width: 860px;
+}
+.num-list li {
+  counter-increment: vc;
+  display: flex; align-items: flex-start;
+  gap: 22px; margin-bottom: 14px;
+  text-align: left;
+}
+.num-list li::before {
+  content: counter(vc, decimal-leading-zero) ".";
+  font-family: 'Courier Prime', monospace;
+  font-size: var(--sz-label);
+  font-weight: 400; color: var(--teal);
+  letter-spacing: 0.06em;
+  min-width: 28px; flex-shrink: 0;
+  padding-top: 7px;
+}
+.num-list .li-body {
+  font-family: 'DM Sans', system-ui, sans-serif;
+  font-size: var(--sz-lead);
+  font-weight: 400; line-height: 1.55;
+  color: var(--yellow-2);
+}
+.num-list .li-title {
+  color: var(--yellow);
+  font-weight: 500;
+  display: block;
+  margin-bottom: 2px;
+}
+
+/* ============================================================
+   TILE GRID — 2×2 (Slide 3)
+   ============================================================ */
+.tile-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  width: 1360px;
+  margin-top: var(--gap-md);
+}
+.tile {
+  border: 1px solid var(--border);
+  padding: 36px 44px;
+  text-align: center;
+  box-sizing: border-box;
+}
+.tile-title {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: var(--sz-h3);
+  font-weight: 500; font-style: italic;
+  color: var(--yellow);
+  margin-bottom: var(--gap-sm);
+  line-height: 1.15;
+}
+.tile-body {
+  font-family: 'DM Sans', system-ui, sans-serif;
+  font-size: var(--sz-body);
+  color: var(--yellow-2);
+  line-height: 1.65;
+}
+
+/* ============================================================
+   THREE-COLUMN LAYOUT (Slides 4, 7)
+   ============================================================ */
+.tri-col {
+  display: flex; gap: 0;
+  width: 1500px;
+  margin-top: var(--gap-md);
+  align-items: flex-start;
+}
+.tri-col-item {
+  flex: 1;
+  padding: var(--gap-md) 52px;
+  text-align: center;
+  border-right: 1px solid var(--border);
+  box-sizing: border-box;
+}
+.tri-col-item:last-child { border-right: none; }
+.tri-col-label {
+  font-family: 'Courier Prime', monospace;
+  font-size: var(--sz-label);
+  color: var(--teal);
+  letter-spacing: 0.1em; text-transform: uppercase;
+  margin-bottom: var(--gap-sm);
+  display: block;
+}
+.tri-col-title {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: var(--sz-h3);
+  font-weight: 500; font-style: italic;
+  color: var(--yellow);
+  line-height: 1.2;
+  margin-bottom: 12px;
+}
+.tri-col-body {
+  font-family: 'DM Sans', system-ui, sans-serif;
+  font-size: var(--sz-body);
+  color: var(--yellow-2);
+  line-height: 1.65;
+}
+
+/* ============================================================
+   NAV DOTS
+   ============================================================ */
+.dots-row { display: flex; gap: 10px; align-items: center; }
+.dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  border: none; background: rgba(232, 216, 92, 0.22);
+  cursor: pointer; padding: 0;
+  transition: background 0.2s;
+}
+.dot.active { background: var(--yellow); }
+
+/* Inline editor */
+[contenteditable="true"] { outline: 1px dashed rgba(232,216,92,0.35); outline-offset: 4px; }
+.edit-hotzone {
+  position: fixed; top: 0; left: 0;
+  width: 56px; height: 56px; z-index: 9999;
+}
+.edit-hint {
+  position: absolute; top: 12px; left: 12px;
+  font-family: 'Courier Prime', monospace; font-size: 11px;
+  color: rgba(232,216,92,0.38); opacity: 0;
+  transition: opacity 0.3s; pointer-events: none; white-space: nowrap;
+}
+.edit-hotzone:hover .edit-hint { opacity: 1; }
+
+</style>
+</head>
+<body>
+
+<div class="deck-viewport">
+  <div class="deck-stage" id="deck-stage">
+
+    <!-- ============================================================
+         SLIDE 01 · COVER
+         ============================================================ -->
+    <section class="slide" id="s1">
+      <div class="slide-center">
+        <div class="kicker">Lagos, Nigeria &nbsp;·&nbsp; 2026</div>
+        <div class="rule" style="margin-bottom: var(--gap-lg);"></div>
+        <div class="t-display" style="margin-bottom: var(--gap-md);">
+          Between<br>Systems<br>and Stories
+        </div>
+        <div class="rule" style="margin-bottom: var(--gap-md);"></div>
+        <div class="t-lead" style="max-width: 820px; margin-bottom: var(--gap-sm);">
+          Chisom Aniekwensi &nbsp;·&nbsp; Technologist &nbsp;|&nbsp; Writer &nbsp;|&nbsp; Cultural Thinker
+        </div>
+        <div class="t-body" style="max-width: 700px;">
+          I consult on enterprise cloud infrastructure and AI readiness for organizations
+          in West Africa. Between client engagements, I write about the questions that
+          precede the architecture — cognition, identity, the conditions under which
+          knowledge travels.
+        </div>
+      </div>
+      <div class="pin">
+        <span class="pin-n">01 / 08</span>
+        Between Systems<br>and Stories
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SLIDE 02 · WHO I AM
+         ============================================================ -->
+    <section class="slide" id="s2">
+      <div class="slide-center">
+        <div class="kicker">Identity</div>
+        <div class="rule"></div>
+        <div class="t-h1" style="margin-bottom: var(--gap-lg);">
+          A few things<br>at once
+        </div>
+        <ol class="num-list">
+          <li>
+            <div class="li-body">
+              <span class="li-title">Qucoon Nigeria</span>
+              AWS Advanced Consulting Partner
+            </div>
+          </li>
+          <li>
+            <div class="li-body">
+              <span class="li-title">Writer &nbsp;·&nbsp; Substack</span>
+              Àlàƙasailè — technology, identity, African thought
+            </div>
+          </li>
+          <li>
+            <div class="li-body">
+              <span class="li-title">AWS Certified Solutions Architect</span>
+              Associate &amp; Professional track
+            </div>
+          </li>
+          <li>
+            <div class="li-body">
+              <span class="li-title">Anthropic AI Fluency Certified</span>
+            </div>
+          </li>
+          <li>
+            <div class="li-body">
+              <span class="li-title">Igbo speaker</span>
+            </div>
+          </li>
+          <li>
+            <div class="li-body">
+              <span class="li-title">Baldwin reader</span>
+            </div>
+          </li>
+        </ol>
+      </div>
+      <div class="pin">
+        <span class="pin-n">02 / 08</span>
+        Who I Am
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SLIDE 03 · WHAT I BUILD
+         ============================================================ -->
+    <section class="slide" id="s3">
+      <div class="slide-top">
+        <div class="kicker">Work</div>
+        <div class="rule"></div>
+        <div class="t-h2" style="margin-bottom: var(--gap-sm);">
+          Enterprise infrastructure, AI-ready
+        </div>
+        <div class="tile-grid">
+          <div class="tile">
+            <div class="tile-title">AWS Partner Operations</div>
+            <div class="tile-body">Cloud delivery, technical certifications, and go-to-market execution for Qucoon as an AWS Advanced Consulting Partner.</div>
+          </div>
+          <div class="tile">
+            <div class="tile-title">Agentic AI Readiness</div>
+            <div class="tile-body">Infrastructure design and workflow architecture for organizations adopting AI agents in production environments.</div>
+          </div>
+          <div class="tile">
+            <div class="tile-title">Client Automation</div>
+            <div class="tile-body">End-to-end automation pipelines on Make.com — connecting systems, eliminating manual work, scaling operations.</div>
+          </div>
+          <div class="tile">
+            <div class="tile-title">Business Development</div>
+            <div class="tile-body">Technical pre-sales, partnership strategy, and expansion across enterprise accounts in West Africa.</div>
+          </div>
+        </div>
+      </div>
+      <div class="pin">
+        <span class="pin-n">03 / 08</span>
+        What I Build
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SLIDE 04 · RESEARCH & WRITING
+         ============================================================ -->
+    <section class="slide" id="s4">
+      <div class="slide-top">
+        <div class="kicker">Research &amp; Writing</div>
+        <div class="rule"></div>
+        <div class="t-h2" style="margin-bottom: var(--gap-sm);">
+          Ideas I keep returning to
+        </div>
+        <div class="tri-col">
+          <div class="tri-col-item">
+            <span class="tri-col-label">AI &amp; Cognition</span>
+            <div class="tri-col-title">How do machines know?</div>
+            <div class="tri-col-body">
+              Extended mind theory (Clark &amp; Chalmers), Vygotsky's zone
+              of proximal development, and Plato's <em style="font-style:italic;">Meno</em> as a frame
+              for what it means when a machine learns.
+            </div>
+          </div>
+          <div class="tri-col-item">
+            <span class="tri-col-label">Game Theory &amp; Labor</span>
+            <div class="tri-col-title">Rational actors, collective failure</div>
+            <div class="tri-col-body">
+              Nash equilibrium applied to organizational layoffs.
+              Why individually rational decisions consistently produce
+              outcomes that are collectively destructive.
+            </div>
+          </div>
+          <div class="tri-col-item">
+            <span class="tri-col-label">African Identity</span>
+            <div class="tri-col-title">Àlàƙasailè</div>
+            <div class="tri-col-body">
+              An Igbo-informed philosophy of relational personhood —
+              and what it demands of us when we build AI systems
+              on the African continent.
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="pin">
+        <span class="pin-n">04 / 08</span>
+        Research &amp; Writing
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SLIDE 05 · RECOGNITION
+         ============================================================ -->
+    <section class="slide" id="s5">
+      <div class="slide-center">
+        <div class="kicker">Recognition</div>
+        <div class="rule"></div>
+        <div class="t-h1" style="margin-bottom: var(--gap-lg);">
+          What others<br>have noticed
+        </div>
+        <ol class="num-list" style="width: 980px;">
+          <li>
+            <div class="li-body">
+              <span class="li-title">NASA GenHAX SPOKE 2025</span>
+              Best Pitch Award &amp; Best Developer Award
+            </div>
+          </li>
+          <li>
+            <div class="li-body">
+              <span class="li-title">Cohere Labs</span>
+              Igbo dataset validator — cultural and linguistic AI training data
+            </div>
+          </li>
+          <li>
+            <div class="li-body">
+              <span class="li-title">Micro1</span>
+              AI Evaluator — model quality and alignment assessment
+            </div>
+          </li>
+        </ol>
+      </div>
+      <div class="pin">
+        <span class="pin-n">05 / 08</span>
+        Recognition
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SLIDE 06 · THE TENSION
+         ============================================================ -->
+    <section class="slide" id="s6">
+      <div class="slide-center" style="padding: 91px 161px;">
+        <div class="kicker">A Question I Haven't Answered Yet</div>
+        <div class="rule"></div>
+        <span class="quote-mark">&ldquo;</span>
+        <div class="t-qt" style="max-width: 1200px; margin-bottom: var(--gap-lg);">
+          Can the same mind that configures<br>
+          cloud infrastructure also take<br>
+          Igbo epistemology seriously?
+        </div>
+        <div class="rule" style="background: var(--border); margin-bottom: var(--gap-md);"></div>
+        <div class="t-body" style="max-width: 680px; color: var(--yellow-3);">
+          This is the unresolved center of my work. I am not sure the tension
+          resolves. I suspect it does not need to.
+        </div>
+      </div>
+      <div class="pin">
+        <span class="pin-n">06 / 08</span>
+        The Tension
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SLIDE 07 · CURRENTLY
+         ============================================================ -->
+    <section class="slide" id="s7">
+      <div class="slide-top">
+        <div class="kicker">Now</div>
+        <div class="rule"></div>
+        <div class="t-h2" style="margin-bottom: var(--gap-sm);">
+          What I am working on now
+        </div>
+        <div class="tri-col">
+          <div class="tri-col-item">
+            <span class="tri-col-label">AI Evaluation &amp; Data</span>
+            <div class="tri-col-body">
+              Model evaluation, red-teaming, and training data work.
+              Building the feedback loops that shape what AI systems learn —
+              and what they cannot.
+            </div>
+          </div>
+          <div class="tri-col-item">
+            <span class="tri-col-label">Writing</span>
+            <div class="tri-col-body">
+              Substack at chisomaniekwensi.substack.com.
+              Working toward publication in Noema, Psyche,
+              Undark, and Rest of World.
+            </div>
+          </div>
+          <div class="tri-col-item">
+            <span class="tri-col-label">Research</span>
+            <div class="tri-col-body">
+              Yale ECON 159 (Game Theory).
+              AI governance frameworks.
+              African systems thinking and epistemology.
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="pin">
+        <span class="pin-n">07 / 08</span>
+        Currently
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SLIDE 08 · CLOSE
+         ============================================================ -->
+    <section class="slide" id="s8">
+      <div class="slide-center">
+        <div class="t-display" style="margin-bottom: var(--gap-lg);">
+          Let&rsquo;s build<br>something<br>that matters.
+        </div>
+        <div class="hairline" style="width: 360px; margin-bottom: var(--gap-md);"></div>
+        <div class="t-lead" style="max-width: 900px; color: var(--yellow-2);">
+          sommaniekwensi@gmail.com &nbsp;&middot;&nbsp; chisomaniekwensi.substack.com<br>Lagos, Nigeria
+        </div>
+      </div>
+      <div class="pin">
+        <span class="pin-n">08 / 08</span>
+        Chisom Aniekwensi
+      </div>
+    </section>
+
+  </div><!-- /deck-stage -->
+</div><!-- /deck-viewport -->
+
+<!-- Nav dots -->
+<div class="deck-controls">
+  <div class="dots-row" id="dots-row">
+    <button class="dot" data-i="0" title="Cover"></button>
+    <button class="dot" data-i="1" title="Who I Am"></button>
+    <button class="dot" data-i="2" title="What I Build"></button>
+    <button class="dot" data-i="3" title="Research &amp; Writing"></button>
+    <button class="dot" data-i="4" title="Recognition"></button>
+    <button class="dot" data-i="5" title="The Tension"></button>
+    <button class="dot" data-i="6" title="Currently"></button>
+    <button class="dot" data-i="7" title="Close"></button>
+  </div>
+</div>
+
+<!-- Inline editor hint -->
+<div class="edit-hotzone" id="ehz"><span class="edit-hint">E · edit</span></div>
+
+<script>
+/* === STAGE SCALER === */
+(function () {
+  var s = document.getElementById('deck-stage');
+  function fit() {
+    var f = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    var x = (window.innerWidth  - 1920 * f) / 2;
+    var y = (window.innerHeight - 1080 * f) / 2;
+    s.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + f + ')';
+  }
+  fit();
+  window.addEventListener('resize', fit);
+})();
+
+/* === NAVIGATION === */
+(function () {
+  var slides  = document.querySelectorAll('.slide');
+  var dots    = document.querySelectorAll('.dot');
+  var cur     = 0;
+
+  function go(n) {
+    slides[cur].classList.remove('active');
+    dots[cur].classList.remove('active');
+    cur = ((n % slides.length) + slides.length) % slides.length;
+    slides[cur].classList.add('active');
+    dots[cur].classList.add('active');
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.target.isContentEditable) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); go(cur + 1); }
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')                    { e.preventDefault(); go(cur - 1); }
+  });
+
+  dots.forEach(function (d) {
+    d.addEventListener('click', function () { go(parseInt(d.dataset.i, 10)); });
+  });
+
+  var tx0 = 0;
+  document.addEventListener('touchstart', function (e) { tx0 = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend',   function (e) {
+    var dx = e.changedTouches[0].clientX - tx0;
+    if (Math.abs(dx) > 50) go(cur + (dx < 0 ? 1 : -1));
+  }, { passive: true });
+
+  go(0);
+})();
+
+/* === INLINE TEXT EDITOR === */
+(function () {
+  var editMode = false;
+  var EDITABLE = '.t-display,.t-h1,.t-h2,.t-h3,.t-qt,.t-lead,.t-body,.tile-title,.tile-body,.tri-col-title,.tri-col-body,.li-body,.kicker';
+
+  function enter() {
+    editMode = true;
+    document.querySelector('.edit-hint').textContent = 'Ctrl+S · save';
+    var active = document.querySelector('.slide.active');
+    if (active) active.querySelectorAll(EDITABLE).forEach(function (el) { el.contentEditable = 'true'; });
+  }
+  function exit() {
+    editMode = false;
+    document.querySelector('.edit-hint').textContent = 'E · edit';
+    document.querySelectorAll('[contenteditable="true"]').forEach(function (el) { el.removeAttribute('contenteditable'); });
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (!editMode && (e.key === 'e' || e.key === 'E') && !e.ctrlKey && !e.metaKey && !e.target.isContentEditable) { enter(); return; }
+    if (editMode && (e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); exit(); }
+    if (editMode && e.key === 'Escape') { exit(); }
+  });
+})();
+</script>
+</body>
+</html>
